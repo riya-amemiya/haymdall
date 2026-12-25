@@ -7,7 +7,18 @@ license = "MIT"
 repository = "https://github.com/riya-amemiya/haymdall"
 keywords = ["memchr", "memmem", "substring", "search", "simd"]
 categories = ["algorithms", "text-processing"]
-exclude = ["/.clusterfuzzlite", "/.github"]
+exclude = [
+    "/.clusterfuzzlite",
+    "/.github",
+    "/.mergify.yml",
+    "/AGENTS.md",
+    "/CLAUDE.md",
+    "/CODE_OF_CONDUCT.md",
+    "/CONTRIBUTING.md",
+    "/SECURITY.md",
+    "/docs/claude",
+    "/rustfmt.toml",
+]
 
 [dev-dependencies]
 memchr = "=2.8.4"
