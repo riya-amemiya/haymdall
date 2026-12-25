@@ -1,0 +1,23 @@
+[package]
+edition = "2024"
+name = "haymdall"
+version = "0.1.0"
+description = "Byte and substring search with AVX2 chosen at run time: the first or last place of one, two, or three bytes, the count of a byte, and a substring finder, with no dependencies"
+license = "MIT"
+repository = "https://github.com/riya-amemiya/haymdall"
+keywords = ["memchr", "memmem", "substring", "search", "simd"]
+categories = ["algorithms", "text-processing"]
+exclude = ["/.clusterfuzzlite", "/.github"]
+
+[dev-dependencies]
+memchr = "=2.8.4"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+cast_possible_truncation = "allow"
+many_single_char_names = "allow"
+missing_panics_doc = "allow"
+
+[[bench]]
+name = "compare"
+harness = false
