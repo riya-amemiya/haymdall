@@ -1,3 +1,6 @@
+//! Substring search with a [`Finder`], which is built once for a needle and
+//! then searches any number of haystacks.
+
 const LSB: u64 = 0x0101_0101_0101_0101;
 const MSB: u64 = 0x8080_8080_8080_8080;
 const BLOCK: usize = 32;
@@ -32,6 +35,11 @@ macro_rules! hits {
 #[cfg(not(target_arch = "x86_64"))]
 mod portable;
 
+/// A search for one needle.
+///
+/// It owns a copy of the needle, so it borrows nothing and can be kept as long
+/// as needed. A search takes time linear in the length of the haystack for
+/// every needle.
 #[derive(Clone, Debug)]
 pub struct Finder {
     needle: Box<[u8]>,
@@ -44,6 +52,8 @@ pub struct Finder {
 }
 
 impl Finder {
+    /// Builds a finder for `needle` and copies the needle into it. Every
+    /// needle is accepted, an empty one included.
     #[must_use]
     pub fn new(needle: &[u8]) -> Finder {
         let (i1, i2) = pair(needle);
@@ -59,11 +69,26 @@ impl Finder {
         }
     }
 
+    /// Returns the needle that the finder was built for.
     #[must_use]
     pub fn needle(&self) -> &[u8] {
         &self.needle
     }
 
+    /// Returns the offset where the needle first starts in `hay`, or `None` if
+    /// `hay` does not hold it. It never panics.
+    ///
+    /// An empty needle is found at 0, also in an empty haystack.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use haymdall::memmem::Finder;
+    ///
+    /// let finder = Finder::new(b"flag{");
+    /// assert_eq!(finder.find(b"the flag{1}"), Some(4));
+    /// assert_eq!(finder.find(b"no flags"), None);
+    /// ```
     #[must_use]
     #[inline]
     pub fn find(&self, hay: &[u8]) -> Option<usize> {
@@ -83,6 +108,39 @@ impl Finder {
         }
     }
 
+    /// Writes offsets where the needle starts in `hay` into `out`, in order
+    /// from the offset `at` on, and returns how many it wrote and the offset
+    /// to pass as `at` in the next call.
+    ///
+    /// Places where the needle overlaps itself are included. A call may write
+    /// fewer offsets than `out` has room for although more follow, so only a
+    /// call that writes 0 of them into an `out` that is not empty tells that
+    /// none is left. An empty needle is found at every offset up to
+    /// `hay.len()`, and an `at` past the end of `hay` finds nothing.
+    ///
+    /// # Panics
+    ///
+    /// It may panic if `at` is less than 128 below [`usize::MAX`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use haymdall::memmem::Finder;
+    ///
+    /// let finder = Finder::new(b"aa");
+    /// let mut places = Vec::new();
+    /// let mut batch = [0; 8];
+    /// let mut at = 0;
+    /// loop {
+    ///     let (found, next) = finder.find_many(b"aaa baa", at, &mut batch);
+    ///     if found == 0 {
+    ///         break;
+    ///     }
+    ///     places.extend_from_slice(&batch[..found]);
+    ///     at = next;
+    /// }
+    /// assert_eq!(places, [0, 1, 5]);
+    /// ```
     #[inline(never)]
     pub fn find_many(&self, hay: &[u8], at: usize, out: &mut [usize]) -> (usize, usize) {
         let (found, p) = self.batch(hay, at, out);

@@ -1,3 +1,5 @@
+#![doc = include_str!("../README.md")]
+
 pub mod memmem;
 #[cfg(not(target_arch = "x86_64"))]
 mod portable;
@@ -20,6 +22,15 @@ const LO: u64 = 0x0101_0101_0101_0101;
 const HI: u64 = 0x8080_8080_8080_8080;
 const LOW7: u64 = 0x7f7f_7f7f_7f7f_7f7f;
 
+/// Returns the first place of the byte `n` in `hay`, or `None` if `hay` does
+/// not hold it. It never panics.
+///
+/// # Examples
+///
+/// ```
+/// assert_eq!(haymdall::memchr(b'a', b"flag flag"), Some(2));
+/// assert_eq!(haymdall::memchr(b'x', b"flag flag"), None);
+/// ```
 #[must_use]
 pub fn memchr(n: u8, hay: &[u8]) -> Option<usize> {
     if hay.len() >= long::LEAST {
@@ -28,6 +39,14 @@ pub fn memchr(n: u8, hay: &[u8]) -> Option<usize> {
     small(hay, |b| b ^ n, |b| b == n, |w| first_zero(w ^ splat(n)))
 }
 
+/// Returns the first place in `hay` that holds `a` or `b`, or `None` if `hay`
+/// holds neither. It never panics.
+///
+/// # Examples
+///
+/// ```
+/// assert_eq!(haymdall::memchr2(b'}', b'{', b"flag{1}"), Some(4));
+/// ```
 #[must_use]
 pub fn memchr2(a: u8, b: u8, hay: &[u8]) -> Option<usize> {
     if hay.len() >= long::LEAST {
@@ -41,6 +60,14 @@ pub fn memchr2(a: u8, b: u8, hay: &[u8]) -> Option<usize> {
     )
 }
 
+/// Returns the first place in `hay` that holds `a`, `b`, or `c`, or `None` if
+/// `hay` holds none of them. It never panics.
+///
+/// # Examples
+///
+/// ```
+/// assert_eq!(haymdall::memchr3(b'}', b'1', b'{', b"flag{1}"), Some(4));
+/// ```
 #[must_use]
 pub fn memchr3(a: u8, b: u8, c: u8, hay: &[u8]) -> Option<usize> {
     if hay.len() >= long::LEAST {
@@ -54,6 +81,14 @@ pub fn memchr3(a: u8, b: u8, c: u8, hay: &[u8]) -> Option<usize> {
     )
 }
 
+/// Returns the last place of the byte `n` in `hay`, or `None` if `hay` does
+/// not hold it. It never panics.
+///
+/// # Examples
+///
+/// ```
+/// assert_eq!(haymdall::memrchr(b'a', b"flag flag"), Some(7));
+/// ```
 #[must_use]
 pub fn memrchr(n: u8, hay: &[u8]) -> Option<usize> {
     if hay.len() >= long::LEAST {
@@ -68,6 +103,13 @@ pub fn memrchr(n: u8, hay: &[u8]) -> Option<usize> {
     windows(hay, |b| b ^ n).then(|| last_word(hay, n)).flatten()
 }
 
+/// Returns how many bytes of `hay` are `n`. It never panics.
+///
+/// # Examples
+///
+/// ```
+/// assert_eq!(haymdall::count(b'\n', b"one\ntwo\n"), 2);
+/// ```
 #[must_use]
 pub fn count(n: u8, hay: &[u8]) -> usize {
     if hay.len() < BLOCK {
@@ -110,6 +152,21 @@ fn count_words(n: u8, bytes: &[u8]) -> usize {
     (ones.wrapping_mul(LO) >> 56) as usize
 }
 
+/// Ranks how often `byte` occurs in text and source code, from 1 for the
+/// rarest bytes to 150 for a space. It never panics.
+///
+/// A higher rank means a more common byte, and several bytes share a rank. A
+/// search for a sequence of bytes finds fewer false candidates when it looks
+/// for the byte with the lowest rank.
+///
+/// # Examples
+///
+/// ```
+/// use haymdall::frequency;
+///
+/// assert!(frequency(b' ') > frequency(b'e'));
+/// assert!(frequency(b'e') > frequency(b'{'));
+/// ```
 #[must_use]
 #[inline]
 pub fn frequency(byte: u8) -> u32 {
